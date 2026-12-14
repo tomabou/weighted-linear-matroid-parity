@@ -1,0 +1,100 @@
+import PortShadowSelect
+/-! One linear debit of the dense old signed-price bank, with the
+effective role filter fused into the sweep and no high-index writes. -/
+namespace PortShadow
+open Lean.Grind ParityCode ParityMachine ParityRectRun
+open PortChart hiding physical key
+open PortBill (physical)
+open StencilPort (header)
+open TensorBlocks (Table)
+open ForestLine.Executable (Desk Frontline Book)
+open PortArm (owner slot Directory)
+open PortArm.Donor (Tagged)
+open PortRoster.Stem (encode)
+open PortChart.Exit (Books velocity)
+open PortScanArena (mark Arena)
+open PortChart.Replay (Untouched hop hopRun jumped)
+open PortScrub (Start atStep atRun roles tags)
+open PortClockShift (code)
+open PortDeadlineMerge (key)
+open PortLaunch.Records (ptr)
+open ParityGuard (Role)
+open ParityPrice (Lex)
+set_option maxHeartbeats 1400000
+set_option maxRecDepth 4500
+set_option linter.unusedSectionVars false
+variable {F P : Type} {x y z v : Ctrl F P} {u : Input F P} {t : Table}
+  {i j k l m n r q d p A B C D E H J K L M N R S T U V W X Y Z : Nat}
+  {f : Frontline F P} {w : Books P} {s : Book P} {δ : Lex P}
+  {a : Desk F P} {tag : Nat→Option Nat}
+variable [Field F] [DecidableEq F] [IntModule P] [LE P] [DecidableLE P]
+  {sc : Scalars P}
+
+open PortRefresh.Raw (decodeCode)
+def rate (x : Ctrl F P) (T N i : Nat) := PortRefresh.Raw.decode (word x T N i)
+def beginPulse : List Atom := [.lit 11 0,.mov 12 21,.mov 13 23,.lit 15 1,.lit 16 0,.mov 17 28]
+def pulse := block beginPulse ;;ₚ loop (.le 1 11) pulseOne
+
+structure Swept (x y : Ctrl F P) (T N D i : Nat) : Prop where
+  same : ∀j,j<10 ∨ 17<j → y.index j=x.index j
+  val : ∀j,j<D ∨ D+2*i≤j → y.value j=x.value j
+  field : y.field=x.field
+  res : y.result=x.result
+  affects : ∀j<i,key y (ptr D j)=ParityGuard.move (rate x T N j)
+    (key x (ptr D j)) (key x 12)
+
+structure Wave (x y : Ctrl F P) (T N D i : Nat) : Prop extends Swept x y T N D i where
+  count : y.index 11=i
+  role : y.index 12=roles T N+i
+  dst : y.index 13=ptr D i
+  one : y.index 15=1
+  zero : y.index 16=0
+  slotAt : y.index 17=slot T i
+
+theorem waveStep (sc : Scalars P) (u : Input F P) (m : Wave x y T N D i)
+    (lo : 49≤T) (high : 16≤D) (live : 49≤x.index (slot T i)) :
+    ∃z,Runs sc u pulseOne y z 24 ∧ Wave x z T N D (i+1) := by
+  have hold := m.same (slot T i) (by unfold slot;omega)
+  obtain ⟨z,p,k⟩ := oneRun sc u lo high (by rwa [hold])
+    m.count m.role m.dst m.one m.zero m.slotAt
+  refine ⟨z,p,⟨fun j h=>(k.same j h).trans (m.same j h),
+    fun j h=>(k.val j (by unfold ptr;omega)).trans (m.val j (by omega)),
+    k.field.trans m.field,k.res.trans m.res,?_⟩,k.count,k.role,k.dst,k.one,k.zero,k.slotAt⟩
+  intro j e
+  by_cases a : j=i
+  · subst j
+    have eq : word y T N i=word x T N i := by
+      rw [word,word,hold,m.same (x.index (slot T i)) (by omega),
+        m.same (roles T N+i) (by unfold roles;omega)]
+    have keep (j) (a : j=ptr D i ∨ j=12) : key y j=key x j := by
+      unfold key
+      rw [m.val _ (by unfold ptr at a;omega),m.val _ (by unfold ptr at a;omega)]
+    rw [k.step,eq,keep _ (.inl rfl),keep _ (.inr rfl)];rfl
+  have old : key z (ptr D j)=key y (ptr D j) := by
+    unfold key
+    rw [k.val _ (by unfold ptr;omega),k.val _ (by unfold ptr;omega)]
+  exact old.trans (m.affects j (by omega))
+
+theorem pulseRun (sc : Scalars P) (u : Input F P)
+    (size : x.index 1=N) (base : x.index 28=T) (rolesAt : x.index 21=roles T N)
+    (lo : 49≤T) (high : 16≤D) (old : x.index 23=D)
+    (live : ∀i<N,49≤x.index (slot T i)) :
+    ∃y,Runs sc u pulse x y (6+(N*26+1)) ∧ Swept x y T N D N := by
+  let v := after sc x beginPulse
+  let I (i : Nat) (y : Ctrl F P) := Wave x y T N D i
+  have init : I 0 v := by
+    refine ⟨⟨?_,fun _ _=>rfl,rfl,rfl,fun _ h=>False.elim (by omega)⟩,rfl,
+      rolesAt,old,rfl,rfl,base⟩
+    intro j e
+    simp only [v,beginPulse,after,act];repeat rw [set_ne _ _ (by omega)]
+  obtain ⟨y,p,w⟩ := iterate (sc:=sc) (u:=u) (n:=N) (k:=24) (d:=.le 1 11)
+    (body:=pulseOne) I init
+    (fun i lt _ h=>⟨by rw [test,h.count,h.same _ (by decide),size];omega,
+      waveStep sc u h lo high (live i lt)⟩)
+    (fun _ h=>by rw [test,h.count,h.same _ (by decide),size];omega)
+  exact ⟨y,(straight sc u x beginPulse).seq p,w.toSwept⟩
+
+#print axioms waveStep
+#print axioms pulseRun
+
+end PortShadow

@@ -1,0 +1,4 @@
+.lake/
+.lean_cache/
+*.olean
+*.ilean

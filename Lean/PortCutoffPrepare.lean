@@ -1,0 +1,120 @@
+import PortCutoffShield
+namespace PortChart.Cutoff
+open PortWorld
+open Lean.Grind ParityCode ParityMachine ParityRectRun
+open PortChart hiding physical
+open PortBill (physical)
+open PortRecordBank (Trees)
+open PortScanArena (Arena Protected mark)
+open TensorBlocks (Table)
+open StencilPort (header)
+set_option maxHeartbeats 2600000
+set_option maxRecDepth 6500
+set_option linter.unusedSectionVars false
+variable {F P : Type} {x y z : Ctrl F P} {t : Table} {trees : Trees}
+    [Field F] [DecidableEq F] [IntModule P] [LE P] [DecidableLE P]
+    [DecidableEq P] [LT P] [Std.IsLinearOrder P] [Std.LawfulOrderLT P] [OrderedAdd P]
+    {D : Job F P} {price : Cmd} {prior : Request t price D x}
+open PortRoster (Roster)
+open ForestLine.Executable (Desk Frontline)
+open PortClip (Circuit noted pending)
+open BoardCalendar (Log)
+open PortChart.Exit (Books)
+open PortChart.Exit.Sweeper (Clear)
+open PortPulse (Archive)
+open PortPivot (Bid)
+open FiveStore (Store)
+open PortLedger (Record)
+open PortRole (Words)
+open PortRefresh (Plan Prices)
+open PortScanTariff (packet)
+open PortLaunch.Records (ptr)
+open ParityGuard (Closed)
+variable {u : Input F P} {R : Nat} {r : Roster} {a : Desk F P} {d : Bid}
+  {z₀ : Record} {q : Log F P} {sc : Scalars P}
+  {L : Type} {A : L→Nat→F} {rs : List L} {E xs : List Nat} {f : Frontline F P}
+  {v : PortPrefix.Book F P} {s : Store F} {S : Labels} {w : Books P} {archive : Archive}
+
+
+open PortStrips (Parked Preserved Shadow)
+open PortChart.Exit.Sweeper (Realized)
+open PortGauge.Trim.Yard.Files.Repair (Ready)
+open PortChart.Exit.RoundState.Rotor (Sheet)
+open ParityPrice (Lex)
+variable {num past : Nat→Nat} {ms : Nat→Option Nat} {cap : Option (Lex P)}
+  {X : Sheet F P} {i n : Nat}
+
+def prepareCmd (t : Table) := PortLanePrefixSeal.program ;;ₚ PortRefresh.stage t
+
+theorem Shield.redraw (p : Plan t u R x r a) (wide : 128≤header t)
+    (g : PortRefresh.Frame t u R x y) (hn : 0<u.n) :
+    Shield t u R x y := by
+  have geo := p.geo wide
+  refine ⟨g.exterior wide,?_,PortStrips.scores g,?_⟩
+  · intro i lo hi
+    exact g.keep i (by omega) (.inr (by unfold extent at geo;omega))
+      (.inl (by unfold PortRefresh.queue;omega))
+  intro i site
+  have lo := site.left hn
+  have band := site.split hn
+  exact ⟨g.keep i (by omega) (.inr (by unfold extent at geo;omega))
+      (by unfold PortRefresh.queue;omega),g.vals i (by unfold PortRefresh.heap;omega)⟩
+
+theorem Shield.seed (p : Plan t u R x r a) (wide : 128≤header t)
+    (g : PortRefresh.SeedFrame u.n R x y) (hn : 0<u.n) :
+    Shield t u R x y := by
+  have geo := p.geo wide
+  refine ⟨g.protect wide,?_,fun i _ _=>congrFun g.val i,?_⟩
+  · intro i lo hi
+    exact g.keep i (by unfold PortRefresh.protectedReg;omega) (.inl (by unfold PortRefresh.cold;omega))
+  intro i site
+  have lo := site.left hn
+  have band := site.split hn
+  exact ⟨g.keep i (by unfold PortRefresh.protectedReg;omega)
+      (by unfold PortRefresh.cold PortRefresh.clones;omega),congrFun g.val i⟩
+
+theorem prepare (D : Job F P)
+    (a : PortChart.Exit.RoundState.Rotor.Ready D.sc D.u X)
+    (old : Realized X.line s)
+    (p : PortGauge.Trim.Yard.Files.Repair.Ready t D.u R x s r X.book X.line.desk X.line.mark num past)
+    (wide : 128≤header t) (few : X.line.desk.shelf.axes.length≤4*(8*D.u.n))
+    (capLoad : Preloaded x cap) :
+    ∃ y, ∃ trees : Trees, ∃ prior : Request t PortChart.skip D (setI y 2 R),
+      Runs D.sc D.u (prepareCmd t) x y (28+(300*PortBill.physical D.u.n*packet t D.u.n+
+        1000*PortBill.physical D.u.n)) ∧ Padded prior y trees ∧ prior.desk=X.line.desk ∧
+      prior.s=s ∧ PortCold.Sealed y ∧ Preloaded y cap ∧ Shield t D.u R x y := by
+  have geo:=p.plan.geo wide
+  obtain ⟨b,c,o,idx,field,val,res⟩ := PortLanePrefixSeal.run (u:=D.u) (sc:=D.sc) (x:=x)
+  have guarded : Shield t D.u R x b := Shield.ofLink
+    (Link.make wide (fun i hi=>idx i (by omega)) val field res)
+    geo.2.2.2 (fun i _ _=>congrFun val i)
+    (fun i h=>⟨idx i (by have := h.left D.positive;omega),congrFun val i⟩)
+  have pw:=guarded.plan wide p.plan
+  obtain ⟨e,trees,h,m,filled⟩:=pw.run wide none D.sc
+  have stage:=Shield.redraw pw wide m D.positive
+  have sp:=stage.plan wide pw
+  obtain ⟨y,l,pad,raw⟩:=PortRefresh.seedRun D.sc sp filled wide few
+  have whole:=guarded.trans (stage.trans (Shield.seed sp wide pad D.positive))
+  have endFile:=whole.ready wide p
+  have plan:=endFile.plan
+  have zero : 0∈X.line.desk.shelf.axes := by
+    have hh:=a.state.present
+    have part:=hh.base.armed.ready.table.part
+    rw [PortChart.Exit.graph,PortController.fullLabels D.u hh.even] at part
+    apply Desk.realAxis (a:=X.line.desk)
+    apply part.subset
+    rw [List.mem_range]
+    have := p.plan.space.legal
+    unfold PortController.span
+    omega
+  let prior : Request t PortChart.skip D (setI y 2 R) :=
+    ⟨X.line.desk,s,old.1,plan.perm,plan.clear,plan.bound,few,plan.boundLanes raw.toFilled,
+      zero,plan.geo wide⟩
+  have gate : Padded prior y trees := Padded.ofRaw plan.arena ⟨plan.space,endFile.live⟩ raw
+  exact ⟨y,trees,prior,c.seq (h.seq l),gate,rfl,rfl,paintKept pw wide m pad o,
+    whole.kept geo.2.2.2 capLoad,whole⟩
+#print axioms Shield.redraw
+#print axioms Shield.seed
+#print axioms prepare
+
+end PortChart.Cutoff

@@ -1,0 +1,3 @@
+Lean toolchain: 4.34.1
+'WeightedLinearMatroidParity.timeBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+LEAN_REPLAY_EXIT=0 module=PortEpochWeightedParityMain
