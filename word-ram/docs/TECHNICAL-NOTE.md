@@ -101,7 +101,28 @@ $$
 
 where $R$ is a phase allowance and $\Phi_i$ is nonnegative credit. Initialization pays for the first credit. Summing cancels the intermediate credits; in the large even case there are $m/2-1$ phases after the initial step. [The dispatcher](../Lean/WordGaugePulseComplete.lean) also covers zero rows, odd rank and rank two.
 
-For positive integer $k$, the [fixed-program bound](../Lean/WordCPUUniform.lean) is
+### Amortized cost per phase
+
+The two main tradeoffs are visible in the products below. A phase can afford quadratically many comparisons because each inspects only a square-root number of blocks or digits. Registering a vector costs more because it updates the Gram tables against existing vectors, but there are far fewer registrations.
+
+Fix a positive integer $k$ and write $\eta=1/(2k)$. Here $\widetilde O$ suppresses powers of $\log(n+2)$. The first two rows cover the release operations counted by [`per_phase`](../Lean/WordAuditTick.lean). The matrix row covers the search from an empty update buffer. The last row covers reentry after a continuing phase, including its own matrix work.
+
+| Operation | Calls per phase, at most | Instructions per call | Phase contribution | Lean bounds |
+|---|---:|---:|---:|---|
+| Two-term Gram comparison when opening a child | $O(n^2\log n)$ | $O(\sqrt n)$ | $O(n^{5/2}\log n)$ | [`quote`](../Lean/WordAuditTick.lean), [`two_query_cost`](../Lean/WordAuditRate.lean) |
+| Register a new vector | $\widetilde O(n)$ | $\widetilde O(n^{3/2})$ | $\widetilde O(n^{5/2})$ | [`registrations`](../Lean/WordAuditTick.lean), [`register_ok` and `register_price`](../Lean/WordRAMInsert.lean) |
+| Rebuild the buffered matrix | $O(\sqrt n)$ | $O(n^{2+\eta})$ | $O(n^{5/2+\eta})$ | [`phase`](../Lean/WordFieldPhase.lean), [`receipt` and `fee`](../Lean/WordFieldTariff.lean), [`rate`](../Lean/StencilRepeat.lean) |
+| Reset search state and reenter | $1$ | $O(n^{5/2+\eta})$ | $O(n^{5/2+\eta})$ | [`restart` and `cap_power`](../Lean/WordGaugeDirectRate.lean), [`repairsPower`](../Lean/WordGaugePulseRate.lean) |
+
+**Comparisons and registrations.** Let $G$ denote `grand u`. Then [`sizes`](../Lean/WordAuditScan.lean) gives $n/2\le G\le 2n$. A phase has at most $76G$ [event slots](../Lean/WordCPUSource.lean). Each opened child consumes a slot and needs at most $6G\,\mathrm{depth}(6G)$ probes. [Each probe](../Lean/WordRAMScan.lean) costs at most $8+119r+43w$ instructions for $r$ blocks of width $w$.
+
+For registration, let $\ell$ bound the [tree depth](../Lean/FiveIndexCost.lean), the parameter `d` of `registrations`, the term count plus one and the number of stored labels divided by $G$. The allowance is at most $8+6\ell$ registrations per slot, each costing at most $208Gs\ell^2$ for $s=\lfloor\sqrt G\rfloor+1$. With polylogarithmic $\ell$, [`planned_rate` and `actual_phase_subledger`](../Lean/WordAuditRate.lean) bound these charges, including dense passes, by $299060G^2s\ell^3$.
+
+**Rebuilds and resets.** With buffer capacity $B=\lceil\sqrt n\rceil$, the search satisfies $jB+q_{\rm end}\le 56G$, where $j$ counts rebuilds and $q_{\rm end}$ counts pending factors. Thus each full batch pays for one rectangular multiplication and its refresh. [`amortize`](../Lean/WordFieldBank.lean) carries the credit for a partial batch between operations.
+
+At the phase boundary, the [directory reset](../Lean/WordClockRestartPhase.lean) alone costs at most $710000(64n+1)^2$. It is part of the last row, which also pays for the work needed to resume the search.
+
+The table isolates the main costs. For the complete bound, [`roundPower`](../Lean/WordGaugePulseRate.lean) combines search, boundary work and repairs at the same $k$, including control and maintenance outside the comparison counts. It bounds the phase allowance by $O(n^{5/2+\eta})$ without an extra logarithmic factor. Summing over $O(m)$ phases and including initialization gives the [fixed-program bound](../Lean/WordCPUUniform.lean)
 
 $$
 t^{2k}\le (C\max(1,m))^{2k}\max(1,n)^{5k+1}.
