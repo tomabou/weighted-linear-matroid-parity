@@ -1,0 +1,105 @@
+import BoardDoorBack
+/-!
+The signed reserve suffices, including at ties with zero-priced
+disjoint units. There is no per-child or per-center assumption on the
+cap to be selected. All matching, tag, shift and clip data are read from
+the old station, cached word list and carried ledger.
+-/
+namespace PortChart.Exit.Station
+open Lean.Grind ParityCode ParityPrice ParityGuard ParityBridge ParityBud
+  ParitySenderTrack ParitySenderPair ParitySenderClose ParityLayout
+  ForestLine.Executable PortPivot ParityConnectGate ParityPeelPass
+  RebuildGeometry RebuildLive RebuildRetire RebuildBorder RebuildGraftDual
+  RebuildMachine RebuildBorderShape RebuildRep BoardCalendar ParityBR ParitySenderCuts BoardWalk
+open RebuildMove (bud tip)
+open ForestLine (Touch)
+variable {F P : Type} [Field F] [DecidableEq F] [IntModule P] [LE P] [DecidableLE P]
+  {sc : Scalars P} {u : Input F P} {s : Frontline F P} {w : Books P}
+  {i j k g r e p t d : Nat} {l : Log F P} {a : Diary} {L : List Nat}
+  (h : Station sc u s w) (mk : k∈w.cs) (pay : w.falling s.desk s.mark k = true)
+local notation "D" => (bud h.board.w k)
+local notation "T" => (tip h.board.w k)
+local notation "A" => s.desk.s
+local notation "Y" => (s.desk.s.entry D)
+local notation "W" => (w.wires s.desk)
+variable {key mate : Nat → Nat} {pool : Nat → Roster}
+open PortController
+variable {δ : Lex P} [Std.IsLinearOrder P] [OrderedAdd P]
+  (even : u.m%2=0) (routes : Nat→List Nat)
+local notation "Next" => (w.tick s.desk s.mark δ)
+local notation "Q" => (bookTiles L T Y key pool mate)
+local notation "R" => (father s.desk D)
+local notation "Prior" => (l.before (h.shiftBoard δ) δ)
+local notation "Key" => (splitKey u w k)
+local notation "Pack" => (splitPool u w k routes)
+open RebuildGeometry (slot)
+
+variable [DecidableEq P] [LT P] [Std.LawfulOrderLT P]
+  (same : l.desk=s.desk) (free : Free u s.desk s.mark)
+  (stock : SleepingStock s w)
+  (closed : Closed s.desk.s.g s.desk.shelf.M)
+  (timed : s.desk.timed (w.cap s.desk s.mark) sc=some δ) (pos : 0<δ)
+  (font : Typeface u s.desk) (assets : Backed sc u s w routes)
+  {xs : Nat→List Nat} (words : WordReserve u s w xs)
+include h even same free stock closed timed pos font assets words
+
+local notation "Notes" => (signedNotes s.desk s.mark xs)
+local notation "List0" => (Diary.I (Notes) D)
+include mk pay in
+set_option maxHeartbeats 1800000 in
+theorem cashSigned
+    (price : w.q k+w.q k=δ+δ)
+    (names : (h.cash l k mk δ (List0) routes
+      (doorRead s.desk.shelf (List0) Y) t d).spent=true→l.FreePair t d) :
+    (h.cash l k mk δ (List0) routes
+      (doorRead s.desk.shelf (List0) Y) t d).Sound sc u l δ := by
+  have next := h.advance closed timed pos
+  obtain ⟨good,adjust,clean,cal⟩ :=
+    h.paidRefresh same stock.cab stock.vault stock.prior closed timed pos mk pay price
+  let address := doorRead s.desk.shelf (List0) Y
+  let request := bookTiles (List0) T Y (Key) (Pack) address
+  have paid := h.paidStock next stock
+  have newPlan : KeyPlan next.refreshed k (Key) (Pack) :=
+    next.refreshed.planActual (q:=request) (pool:=(Pack)) (xs:=[]) (p:=0)
+      mk pay even routes clean cal paid.cab.top
+  have plan := h.originalPlan mk pay next newPlan
+  have scope : Carriers h k := by
+    intro i mi active ax
+    have acts := next.refreshed.carriers (q:=request) (pool:=(Pack)) (xs:=[]) (p:=0)
+      mk pay even clean cal paid.cab.top
+    rcases acts i mi active ax with flat|⟨j,n⟩
+    · exact .inl ⟨flat.small,flat.keys,flat.bare⟩
+    exact .inr ⟨j,n.key,n.owned,n.home,n.clear⟩
+  have reg := h.registered mk pay even routes assets font free scope
+  obtain ⟨v,all⟩ := h.throughSigned mk pay stock.cab words
+  have parts := h.structuralParts mk pay v plan all.real all.saved stock.mass
+  have faces : Faces request h.board.M (Pack) := by
+    apply named (mate:=address) (h.namedByWall mk pay v reg.wall)
+    rintro _ ⟨i,mi,off,rfl⟩
+    obtain ⟨axis,ai⟩ := v.reach _ mi
+    exact (reg.all _ axis ai off).apart
+  have lay := plan.group.inside h mk pay next price v parts v.mate
+  have rig := (v.clock mk pay next).rigid (key:=(Key)) (pool:=(Pack)) (mate:=address)
+  have family := h.postFamily (q:=request) mk pay next reg same price
+  have run := cal.priced.thread good lay faces
+  rw [h.cashSpent] at names
+  refine h.payable adjust ?_
+  unfold cash
+  simp only [Log.present (s:=l) (b:=h.shiftBoard δ) (k:=k) (m:=mk) (δ:=δ)]
+  exact next.refreshed.stationComplete mk pay clean cal lay run even routes rfl family
+    free rfl good faces reg.wall paid (lay.sequence faces) rig names
+
+set_option maxHeartbeats 1000000 in
+theorem disburseSigned
+    (paid : w.cap s.desk s.mark = some (δ+δ))
+    (names : ∀ v,h.disburse l (Notes) routes δ t d=some v → v.spent=true→l.FreePair t d) :
+    ∃ v, h.disburse l (Notes) routes δ t d=some v ∧ v.Sound sc u l δ := by
+  obtain ⟨k,selected,m,pay,price⟩ := Books.capRead paid
+  simp only [disburse,selected,dite_eq_left m] at names ⊢
+  refine ⟨_,rfl,?_⟩
+  exact h.cashSigned m pay even routes same free stock closed timed pos font assets words
+    price (names _ rfl)
+
+#print axioms cashSigned
+#print axioms disburseSigned
+end PortChart.Exit.Station

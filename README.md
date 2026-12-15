@@ -1,80 +1,40 @@
-# Weighted Linear Matroid Parity in Lean
+# Weighted Linear Matroid Parity on a Word RAM, Verified in Lean
 
-**A deterministic arithmetic-RAM time bound of $O_\varepsilon(mn^{5/2+\varepsilon})$ for minimum-weight parity bases, formally verified in Lean 4.**
+Over a fixed finite field with polynomially bounded integer weights, a deterministic program finds a minimum-weight parity basis or reports infeasibility in the same $O_{d,\varepsilon}(mn^{5/2+\varepsilon})$ time as the arithmetic-RAM algorithm, using only $\Theta(\log(n+2))$-bit words.
+Lean verifies both the answer and the worst-case instruction count for the same execution, from encoded input and empty working memory to final output.
 
-This improves the $O(mn^3)$ bound of [Iwata and Kobayashi (STOC 2017)](https://arxiv.org/abs/1905.13371) to
+**[Main theorem](word-ram/Lean/WordCPUMain.lean)** · **[Technical note](word-ram/docs/TECHNICAL-NOTE.md)** · **[Reproduce the proof](word-ram/docs/VERIFICATION.md)** · **[Download the r2 ZIP](https://github.com/tomabou/weighted-linear-matroid-parity/releases/download/word-ram-v1/weighted-linear-matroid-parity-word-ram-r2.zip)**
 
-$$
-O_\varepsilon(mn^{5/2+\varepsilon})
-$$
+## Why word size matters
 
-for every $\varepsilon > 0$, using buffered matrix updates and fast rectangular matrix multiplication.
+Given a full-row-rank $m\times n$ matrix, choose whole pairs of columns that form a basis and minimize their total weight. Even a full-rank matrix can have no such basis. [Two examples](word-ram/docs/EXAMPLE.md) illustrate both outcomes.
 
-Take a full-row-rank $m\times n$ matrix, partition its columns into pairs, and assign a weight to each pair. Can you choose whole pairs that form a basis? If so, which choice has minimum weight?
+The arithmetic RAM charges one step for an exact price comparison. But a single tie-breaking term $32^i$ takes $5i+1$ bits. How can the program compare prices when those terms outgrow a word?
 
-The formalization includes an explicit arithmetic-RAM instruction set and its execution semantics. Lean verifies **both the correctness and the worst-case instruction count of the same program**, rather than treating the algorithm as abstract pseudocode.
+The word RAM splits the tie-breaking digits into blocks. An [exact integer Gram-matrix test](word-ram/Lean/WordGram.lean) skips blocks where the two prices agree. The program inspects individual digits only in the first differing block. The time bound includes building and updating the comparison tables.
 
-The program returns a minimum-weight parity basis, or correctly reports that none exists. The bound includes the work of maintaining the search state, handling contractions and releases, and rebuilding matrix data; it is not just a count of search events.
+## Scope of the theorem
 
-Both the algorithmic improvement and its formal proof were developed with the assistance of AI.
+Fix $d\in\mathbb{N}$ and $\varepsilon>0$. There are $n=2g$ columns, and each pair has a signed integer weight satisfying $|w_i|\le(n+2)^d$. The [formal statement](word-ram/Lean/WordCPUEpsilon.lean) chooses the program and word-width function before the input. It uses $\max(1,m)$ and $\max(1,n)$ in the time bound to cover empty inputs.
 
-## Start here
+The [machine](word-ram/Lean/WordCPUStage.lean) charges unit cost for operations on [encoded field elements](word-ram/Lean/WordBootFiniteCodec.lean), which is why the field is fixed. The result leaves the endpoint $\varepsilon=0$ open.
 
-| If you want to… | Read |
-|---|---|
-| Understand the result and why the exponent is $5/2+\varepsilon$ | [English technical note](docs/TECHNICAL-NOTE.md) |
-| See a concrete instance | [A four-column example](docs/EXAMPLE.md) |
-| Inspect the main theorem | [Theorem entry point](Lean/PortEpochWeightedParityMain.lean) → [exact statement](Lean/FiveMachine.lean) → [machine and input](Lean/ParityCode.lean) |
-| Reproduce the checks | [Verification guide](docs/VERIFICATION.md), [recorded result](VERIFICATION.txt), [replay script](replay.sh) |
-| Read a Japanese overview | [日本語の証明概要](PROOF-OVERVIEW.ja.md) |
+## Two independently reproducible proofs
 
-## The exact claim
+| Version | Main declaration | Reproduction |
+|---|---|---|
+| [Word RAM · v1](https://github.com/tomabou/weighted-linear-matroid-parity/releases/tag/word-ram-v1) | [`deterministic_word_ram`](word-ram/Lean/WordCPUMain.lean) | [Guide](word-ram/docs/VERIFICATION.md) · [Recorded checks](word-ram/final-checks.txt) |
+| [Arithmetic RAM · v1](https://github.com/tomabou/weighted-linear-matroid-parity/tree/arithmetic-ram-v1) | [`WeightedLinearMatroidParity.timeBound`](Lean/PortEpochWeightedParityMain.lean) | [Guide](docs/VERIFICATION.md) · [Recorded checks](VERIFICATION.txt) |
 
-For each positive integer $k$, the Lean theorem provides a finite deterministic program and a positive constant $A$. Neither depends on the particular input, the matrix dimensions, or the underlying field.
+Both projects use Lean 4.34.1. With Git, Bash, GNU coreutils and elan installed, run either command from the repository root in a fresh checkout.
 
-On every legal input with an admissible exact price structure, the program terminates with a correct result in $t$ instructions, where
+```sh
+(cd word-ram && bash replay.sh)   # Word RAM
+bash replay.sh                    # Arithmetic RAM
+```
 
-$$
-t^{2k}\le (Am)^{2k}n^{5k+2}.
-$$
+The [r2 verification record](word-ram/final-checks.txt) reports a source build of all 4,210 modules and a successful kernel check of the entry module. A separate corrected build passed `leanchecker --fresh WordCPUMain`. The reported axioms are `propext`, `Classical.choice` and `Quot.sound`.
 
-Taking the $2k$-th root gives
+[Word RAM 日本語概要](word-ram/PROOF-OVERVIEW.ja.md) · [Arithmetic RAM 日本語概要](PROOF-OVERVIEW.ja.md) · [Arithmetic-RAM technical note](docs/TECHNICAL-NOTE.md) · [Upstream provenance](word-ram/LICENSES/OAI-ORIGIN)
 
-$$
-t\le Amn^{5/2+1/k}.
-$$
-
-Choosing $k$ so that $1/k\le\varepsilon$ gives the stated bound. When $m=\Theta(n)$, the improvement is from $O(n^4)$ to $O_\varepsilon(n^{7/2+\varepsilon})$.
-
-The theorem does not establish the endpoint $\varepsilon=0$ or a bit-complexity bound. It concerns parity bases, rather than arbitrary independent collections of pairs. See [ParityCode.lean](Lean/ParityCode.lean) for the precise input and output specifications.
-
-## Verification status
-
-The main theorem is
-
-`WeightedLinearMatroidParity.timeBound : FiveMachine.Goal`
-
-It was checked using Lean 4.34.1. The reported axiom dependencies are:
-
-- `propext`
-- `Classical.choice`
-- `Quot.sound`
-
-There is no `sorryAx` dependency.
-
-The repository contains the source files, a pinned toolchain, and a replay script. Independent reproduction from the distributed sources remains to be done.
-
-## Questions worth discussing
-
-- Can the endpoint bound $O(mn^{5/2})$ be attained?
-- Which parts of the instruction accounting would make useful reusable Lean interfaces?
-- How much of the weighted search could be implemented with practical matrix kernels?
-- What would a faithful bit-complexity version of the result require?
-
-## References
-
-Satoru Iwata and Yusuke Kobayashi.
-[A Weighted Linear Matroid Parity Algorithm](https://arxiv.org/abs/1905.13371).
-STOC 2017.
-
-See [upstream provenance](LICENSES/OAI-ORIGIN) for the bundled matrix-exponent sources.
+The arithmetic-RAM algorithm and its formal proof were developed with AI assistance.

@@ -1,0 +1,9 @@
+.lake/
+.lean_cache/
+*.olean
+*.olean.*
+*.ilean
+*.ir
+*.trace
+*.log
+.DS_Store

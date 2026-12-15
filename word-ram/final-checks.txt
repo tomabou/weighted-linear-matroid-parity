@@ -1,0 +1,35 @@
+Lean (version 4.34.1, x86_64-unknown-linux-gnu, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)
+
+Revision 2: verification summary
+===============================
+
+1. Clean project build with pinned external packages
+
+4,210 / 4,210 local Lean source files matched the build tree byte-for-byte.
+All nine external package revisions matched lake-manifest.json.
+No pre-existing project objects were supplied. A timed build resumed
+in the same checkout. The three corrected files were updated before they
+were reached. All 4,210 expected project object files were present.
+
+$ lake --rehash build
+exit 0
+$ lake env lean -R Lean -j1 -DwarningAsError=true Lean/WordCPUMain.lean
+$ lake env leanchecker -v WordCPUMain
+Combined output of the last two commands:
+'WordAudit.Clock.Agenda.Send.High.Grid.installed_release' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WordAudit.Clock.Agenda.Send.High.Grid.deterministic_word_ram' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+replaying WordCPUMain
+exit 0
+
+2. Separate kernel replay on the corrected existing build
+
+The three interface callers were recompiled with warnings as errors and
+checked individually against existing dependencies. The following
+command then replayed the complete declaration environment from that
+build in an empty kernel. This is not the clean-build object set.
+
+leanchecker -v --fresh WordCPUMain
+replaying WordCPUMain with --fresh
+exit 0

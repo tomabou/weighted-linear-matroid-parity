@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.lean text eol=lf
+*.sh text eol=lf
+*.pdf -text
+*.png -text
+*.jpg -text

@@ -1,0 +1,93 @@
+import WordRosterRanked
+namespace WordRAM.FieldCPU.Gift
+open Ordinary Native ParityCode Lean.Grind ParityRectRun
+open PortController (grand)
+open ParityPriceDigits (count)
+open ParityMachine (put)
+open PortChart.Exit.Chronicle PortChart.Exit.RoundState.Rotor
+open PortEpoch.Physical.Sparse (reals)
+open WordOrbit (Contact)
+open Native.Pane (Directory)
+open RollCode (Tape pack)
+set_option maxHeartbeats 1700000
+set_option maxRecDepth 7800
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+variable {F P : Type} [Lean.Grind.Field F] [DecidableEq F] [IntModule P] [LE P] [DecidableLE P]
+  [DecidableEq P] [Std.IsLinearOrder P] [OrderedAdd P] [LT P] [Std.LawfulOrderLT P]
+  {b f n j k pc t d R i : Nat} {sc : Scalars P} {u : Input F P}
+  {C : Codec F f} {H G L : File b} {weights : Ix b→Word b}
+  {x y z : Ctrl F P} {q : List Code} {s : Sheet F P}
+  {X : Tape F} {name : Nat→Nat} {D N : Nat} {front back : List Code}
+  {α : Nat→Int}
+
+open PortBill (physical)
+open StencilStartup (directory)
+open StencilPort (header)
+open StencilCode
+open RollCode (setI)
+open PortChart.Exit (graph)
+open ForestLine.Executable
+variable {T : TensorBlocks.Table} {Y Z : Tape F} {l : Nat}
+
+open Native.Low32.Salary
+open Native.Low32.Salary.Carry.Switch (receive dispatch spanAt)
+open Native.Low32.Salary.Gather (Setup desc)
+open Consult.Roster (Common Slots)
+open WordFredman (Cell)
+
+variable {V : Store} {M ot : Nat→Int} {en : Enabled T sc u s} {Q : Slots}
+  {owner : Cell→Nat} {role : ParityGuard.Role} {w m K : Nat}
+
+
+variable {no : Nat}
+
+
+open WordBootAuxCPU (atPC)
+open WordBootGate (save captureAt ownEnv captured)
+open WordBootWeightInit (litAt)
+open WordBootWeightAbs (compAt)
+open Native.Low32.Salary.Carry.Switch.Residual (Dues Outside grant sizeGrant)
+variable {σ : State b f} {I : InputROM b f}
+
+
+
+open Native.Low32
+open WordRelative.Source (contactAt after)
+open PortController (span)
+open WordOrbit.Address (axes)
+variable {c : Cursor sc u} {r : Nat} {dir : Nat→Nat}
+
+open WordGram
+open Consult.Roster (Slot)
+variable {D₀ : Nat→Nat} {L₀ : Nat→Nat→Int} {dec : Coord→Option Nat}
+
+open Roster.Previous (decodeAt addr decodeLen decodeRun)
+
+
+theorem rankIssue (C : Codec F f) (weights : Ix b→Word b)
+    (h : Closed T sc u (contactAt c).x X H name Q V M m R w K t)
+    (src : AtContact H sc u (contactAt c).x D₀ L₀ V M m R w)
+    (pre : Start (rankReady T front back) u (pack x X front.length) n)
+    (space : Small b (n+8484*u.n+62)) (head : Small b (header T)) (busy : 0<(after c).debt u) :
+    ∃(A L G B : File b) (Y : Tape F) (i : Nat),
+      Native.Run C (env C u weights) (rankReady T front back) (state C H (pack x X front.length))
+        (.step (state C B (pack x Y (basePC T front).length))) i ∧
+      i≤68000*(u.n*u.n)+(134+Repack.Active.fee R ((axes (after c)).length+1) w) ∧
+      Start (rankReady T front back) u (pack x Y (basePC T front).length) (n+8484*u.n+62) ∧
+      Roster.Previous.Frame H.main A.main ∧ Received A L Q u sc (contactAt c).x V M m R w K ∧
+      Roster.Done L G c (addr u (contactAt c).x) ∧
+      Roster.PackedRoll G B c D₀ L₀ (desc w (grand u)) V M R w K ∧
+      Debt.Frame X Y ∧ Y.ix 14=(contactAt c).x.debt u ∧ Y.ix 15=2 ∧
+      Directory b t (directory T u.n) (physical u.n) Y (contactAt c).x.line name ∧
+      Y.ix (header T)=physical u.n ∧ Seal.kept (directory T u.n) (physical u.n) u Y :=by
+  obtain ⟨A,e,next,a,same,live⟩:=rankRun C weights h src pre (space.down (by omega)) head
+  obtain ⟨B,L,G,E,Y,j,z,cost,ready,fr,post⟩:=loadedIssue (front:=leadRank T front) (back:=back)
+    C weights a live next (space.down (by omega)) busy
+  rw [show n+6+8484*u.n+56=n+8484*u.n+62 by omega] at ready
+  rw [same] at fr
+  exact ⟨B,L,G,E,Y,_,e.append z,by omega,ready,fr,post⟩
+
+#print axioms rankIssue
+end WordRAM.FieldCPU.Gift
+
