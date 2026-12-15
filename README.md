@@ -5,9 +5,25 @@ Lean verifies both the answer and the worst-case instruction count for the same 
 
 **[Main theorem](word-ram/Lean/WordCPUMain.lean)** · **[Technical note](word-ram/docs/TECHNICAL-NOTE.md)** · **[Reproduce the proof](word-ram/docs/VERIFICATION.md)** · **[Download the r2 ZIP](https://github.com/tomabou/weighted-linear-matroid-parity/releases/download/word-ram-v1/weighted-linear-matroid-parity-word-ram-r2.zip)**
 
+## Running times at a glance
+
+Both projects study exact deterministic algorithms. Here $N$ counts columns, $r$ is the row rank and $W\ge 2$ bounds the absolute integer weights.
+
+| Problem | Result | General bound | When $r=\Theta(N)$ |
+|---|---|---|---|
+| [Parity](https://github.com/tomabou/weighted-linear-matroid-parity#readme) | [Iwata–Kobayashi](https://arxiv.org/abs/1905.13371), arithmetic operations | $O(rN^3)$ | $O(N^4)$ |
+| | [Lean · arithmetic RAM](https://github.com/tomabou/weighted-linear-matroid-parity/blob/main/Lean/PortEpochWeightedParityMain.lean) | $O(rN^{5/2+\varepsilon})$ | $O(N^{7/2+\varepsilon})$ |
+| | **[Lean · Word RAM](https://github.com/tomabou/weighted-linear-matroid-parity/blob/main/word-ram/Lean/WordCPUMain.lean)** | **$O(rN^{5/2+\varepsilon})$** | **$O(N^{7/2+\varepsilon})$** |
+| [Intersection](https://github.com/tomabou/weighted-linear-matroid-intersection#readme) | [Gabow–Xu](https://doi.org/10.1006/jcss.1996.0054), integer scaling | $O(Nr^{1.77}\log(rW))$ | $O(N^{2.77}\log(NW))$ |
+| | **[Lean · Word RAM](https://github.com/tomabou/weighted-linear-matroid-intersection/blob/main/WMI/DeterministicWordRAM.lean)** | **$O(Nr^{3/2+\varepsilon})$** | **$O(N^{5/2+\varepsilon})$** |
+
+The **Word RAM** rows count instructions on logarithmic-bit words for a fixed finite field, a fixed polynomial weight bound and any fixed $\varepsilon>0$. The table suppresses constants depending on fixed parameters. The two cited papers give historical benchmarks in their respective models.
+
+Parity minimizes the weight of whole pairs forming a basis in one matrix. [Weighted linear matroid intersection](https://github.com/tomabou/weighted-linear-matroid-intersection#readme) maximizes the weight of a common basis in two matrices. Below, we write $m$ for $r$ and $n$ for $N$.
+
 ## What changed between the two proofs?
 
-[Iwata and Kobayashi (STOC 2017)](https://arxiv.org/abs/1905.13371) gave an $O(mn^3)$ algorithm for weighted linear matroid parity. The [arithmetic-RAM proof](docs/TECHNICAL-NOTE.md) brings the exponent of $n$ down to $5/2+\varepsilon$ for every fixed $\varepsilon>0$ using buffered matrix updates and fast rectangular matrix multiplication. For $m=\Theta(n)$, this takes the bound from $O(n^4)$ to $O_\varepsilon(n^{7/2+\varepsilon})$.
+The [arithmetic-RAM proof](docs/TECHNICAL-NOTE.md) uses buffered matrix updates and fast rectangular matrix multiplication to reduce the exponent of $n$ from $3$ to $5/2+\varepsilon$.
 
 The arithmetic RAM counts an exact price comparison as one instruction. Yet a single term $32^i$ used to break ties takes $5i+1$ bits. **Can we keep the time bound when a price no longer fits in one word?**
 
