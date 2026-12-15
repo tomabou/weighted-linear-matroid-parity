@@ -36,6 +36,35 @@ The machine has two kinds of storage. [Ordinary instructions](../Lean/WordCPU.le
 
 In the [integer machine](../Lean/WordRAM.lean), an unsigned index is below $2^b$ and a signed value has magnitude below $2^b$. A table address has a bank tag and three index fields. Arithmetic results must fit; quotient evaluation requires a nonzero divisor and exact divisibility. [`Native.Do` and `Native.Run`](../Lean/WordCPUStage.lean) charge internal evaluation steps, including addressing and loop iterations. For instance, preparing $s$ operands costs $6s+3$ for setup plus one instruction for dispatch. [`Run.unique`](../Lean/WordCPUUnique.lean) proves that two finishing runs from the same state agree on both output and cost.
 
+### Simulation on a flat word RAM
+
+Lean verifies the answer and charged instruction count for the same run of the formal machine. The following lemma and corollary give the transfer to a flat word RAM by a pen-and-paper proof.
+
+**Lemma.** Fix a finite field $F$, a weight-bound degree $d$ and $\delta>0$. Let $P$ be the finite program from the construction for these parameters. On a promised input with $n$ columns, let $t$ be its charged cost and put $L=1+\lfloor\log_2(n+2)\rfloor$. A deterministic flat RAM with zero-initialized working memory and $\Theta(L)$-bit words can return the same output on the encoded input in
+
+* $O(L+t)$ time with unit-cost integer division, or
+* $O(L(1+t))$ time without division.
+
+The common instruction set consists of loads, stores, comparisons, branches, addition, subtraction, multiplication, bitwise operations and shifts.
+
+**Proof.** The [width construction](../Lean/WordBootWordLength.lean) gives $b=A+BL$ for fixed constants $A,B$. Count the bits of $n+2$ by repeated right shifts, then compute $b$ and the masks for the simulated indices. This takes $O(L)$ steps and requires no size-dependent advice.
+
+Choose the target width $CL$ for a sufficiently large fixed $C$. Pack each table address into one word by concatenating a fixed tag identifying the region and bank with three $b$-bit indices. Pad unused fields with zeros. Distinct regions have distinct tags, so this encoding is injective and takes constant time. The width also accommodates signs, arithmetic intermediates and row-major matrix offsets $in+j$. Since $m\le n$ and the verified time bound is polynomial in $n+2$, even a pointer into a buffer of $t$ emitted pairs fits in one target word.
+
+Read matrix entries and weights directly from the encoded input. For fixed $F$, field operations and conversion to a working encoding with zero represented by the all-zero word are fixed finite lookups. Thus the [cold state](../Lean/WordCPUSource.lean) takes only a constant number of writes for the dimensions and control state.
+
+Compile each control location of $P$ to a fixed block. Preserve the [ordinary instructions](../Lean/WordCPU.lean) by masking indices to $b$ bits and implementing natural-number decrement as zero at zero. Expand each static `prepare` list into individual copies. Compile tests to branches that evaluate only the selected arm, and `fold` and `loop` to counted iterations with fixed temporary storage at each static nesting level.
+
+With unit-cost division, induction on the [primitive evaluation and execution rules](../Lean/WordRAM.lean) shows that each block preserves the represented state and takes constant work per charged step. The rules charge each evaluated subexpression, loop initialization and every iteration. Sequencing simply concatenates blocks. The [whole-program rules](../Lean/WordCPUStage.lean) add the dispatch cost and sum successive charges, giving $O(t)$ work. Each emission prepends a pair to the formal output. Append pairs to the buffer instead, then traverse it backwards on success or discard it on infeasibility. Each emission is charged, so this costs $O(1+t)$ in total.
+
+Finally, every certified quotient has a nonzero divisor and zero remainder. Without division, apply binary long division to the magnitudes and restore the sign. Each of at most $b$ iterations shifts in one bit, compares and conditionally subtracts. Before subtraction the remainder is less than twice the divisor magnitude, so one extra bit suffices. Each quotient therefore costs $O(b)=O(L)$ steps. Including initialization gives both bounds. $\square$
+
+**Corollary (division-free running time).** For any $\varepsilon>0$, instantiate the [verified theorem](../Lean/WordCPUMain.lean) with $\delta=\varepsilon/2$. Since $L=O_\varepsilon(\max(1,n)^{\varepsilon/2})$, the division-free simulation runs in
+
+$$
+O_{F,d,\varepsilon}\!\left(\max(1,m)\max(1,n)^{5/2+\varepsilon}\right).
+$$
+
 ## 3. Comparing prices without materializing the perturbation
 
 A primary price difference decides the comparison unless it vanishes. For primary coordinates, the [lattice relation](../Lean/WordPriceAxis.lean) records an integer representing **twice** a coordinate. [`localBound` and `restartBound`](../Lean/WordPriceReach.lean) control reachable states and reentry after augmentation. With $W$ bounding the input magnitudes, [`WordSize.room`](../Lean/WordPriceWidth.lean) fits $32\,\mathrm{maxPrice}(A,W)$ in a magnitude width of $32(1+\lfloor\log_2(2n+W+32)\rfloor)$. This is one component of the [overall width calculation](../Lean/WordGlobalWidth.lean).

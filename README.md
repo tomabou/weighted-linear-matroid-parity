@@ -1,7 +1,7 @@
 # Weighted Linear Matroid Parity on a Word RAM, Verified in Lean
 
 Over a fixed finite field with polynomially bounded integer weights, a deterministic program finds a minimum-weight parity basis or reports infeasibility in the same $O_{d,\varepsilon}(mn^{5/2+\varepsilon})$ time as the arithmetic-RAM algorithm, using only $\Theta(\log(n+2))$-bit words.
-Lean verifies both the answer and the worst-case instruction count for the same execution, from encoded input and empty working memory to final output.
+Lean verifies both the answer and the worst-case instruction count for the same execution of the formal machine, from encoded input and empty working memory to final output.
 
 **[Main theorem](word-ram/Lean/WordCPUMain.lean)** · **[Technical note](word-ram/docs/TECHNICAL-NOTE.md)** · **[Reproduce the proof](word-ram/docs/VERIFICATION.md)** · **[Download the r2 ZIP](https://github.com/tomabou/weighted-linear-matroid-parity/releases/download/word-ram-v1/weighted-linear-matroid-parity-word-ram-r2.zip)**
 
@@ -14,6 +14,8 @@ The arithmetic RAM charges one step for an exact price comparison. But a single 
 The word RAM splits the tie-breaking digits into blocks. An [exact integer Gram-matrix test](word-ram/Lean/WordGram.lean) skips blocks where the two prices agree. The program inspects individual digits only in the first differing block. The time bound includes building and updating the comparison tables.
 
 ## Scope of the theorem
+
+A [pen-and-paper simulation proof](word-ram/docs/TECHNICAL-NOTE.md#simulation-on-a-flat-word-ram) transfers the Lean result to a flat word RAM and recovers the same asymptotic bound even without a division instruction.
 
 Fix $d\in\mathbb{N}$ and $\varepsilon>0$. There are $n=2g$ columns, and each pair has a signed integer weight satisfying $|w_i|\le(n+2)^d$. The [formal statement](word-ram/Lean/WordCPUEpsilon.lean) chooses the program and word-width function before the input. It uses $\max(1,m)$ and $\max(1,n)$ in the time bound to cover empty inputs.
 
